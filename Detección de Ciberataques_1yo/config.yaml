@@ -1,0 +1,248 @@
+# Configuración del Sistema de Detección de Ciberataques
+# Proyecto: Detección de Ciberataques con Aprendizaje No Supervisado Híbrido
+
+# Configuración de datasets
+datasets:
+  cicids2017:
+    url: "https://www.unb.ca/cic/datasets/ids-2017.html"
+    path: "data/raw/cicids2017/"
+    size: "8GB"
+    format: "csv"
+    description: "CICIDS2017 dataset - Gold standard para detección de intrusiones"
+  
+  unsw_nb15:
+    url: "https://research.unsw.edu.au/projects/unsw-nb15-dataset"
+    path: "data/raw/unsw_nb15/"
+    size: "2GB"
+    format: "csv"
+    description: "UNSW-NB15 dataset - Features pre-procesadas"
+
+# Configuración de preprocesamiento
+preprocessing:
+  test_size: 0.2
+  validation_size: 0.1
+  random_state: 42
+  stratify: true
+  normalize: true
+  encoding_method: "label"  # label, onehot, target
+  handle_missing: "drop"    # drop, impute, forward_fill
+  outlier_detection: true
+  outlier_threshold: 3.0
+
+# Configuración de ingeniería de características avanzada
+feature_engineering:
+  # Umbrales para selección de características
+  variance_threshold: 0.01
+  correlation_threshold: 0.95
+  mutual_info_threshold: 0.1
+  
+  # Configuración de PCA
+  n_components_pca: 0.95  # Mantener 95% de la varianza
+  
+  # Configuración general
+  random_state: 42
+  
+  # Métodos de selección de características
+  feature_selection:
+    method: "combined"  # variance, correlation, mutual_info, rfe, combined
+    n_features_ratio: 0.8  # Mantener 80% de las características
+    max_features: 100  # Máximo número de características
+  
+  # Métodos de transformación
+  feature_transformation:
+    method: "robust"  # standard, robust, quantile, power, pca, ica
+    apply_pca: false
+    apply_ica: false
+  
+  # Configuración de análisis de importancia
+  importance_analysis:
+    methods:
+      random_forest:
+        enabled: true
+        weight: 0.25
+        n_estimators: 100
+      extra_trees:
+        enabled: true
+        weight: 0.25
+        n_estimators: 100
+      mutual_info:
+        enabled: true
+        weight: 0.20
+        n_neighbors: 5
+      f_score:
+        enabled: true
+        weight: 0.15
+      lasso:
+        enabled: true
+        weight: 0.15
+        cv_folds: 5
+        max_iter: 1000
+
+# Configuración de modelos
+models:
+  vae:
+    latent_dim: 64
+    encoder_layers: [256, 128, 64]
+    decoder_layers: [64, 128, 256]
+    activation: "swish"
+    learning_rate: 0.0005
+    batch_size: 256
+    epochs: 150
+    beta: 2.0  # Para beta-VAE mejorado
+    early_stopping_patience: 15
+    
+    # Configuración de regularización avanzada
+    regularization:
+      dropout_rate: 0.3
+      batch_normalization: true
+      layer_normalization: true
+      spectral_normalization: true
+      variational_dropout: true
+      gradient_clipping: 1.0
+      l2_regularization: 0.001
+    
+    # Configuración de arquitectura avanzada
+    architecture:
+      residual_connections: true
+      attention_mechanism: true
+      input_normalization: true
+    
+    # Configuración de optimización
+    optimization:
+      optimizer: "adamw"
+      weight_decay: 0.01
+      learning_rate_schedule: "cosine_with_warmup"
+      warmup_epochs: 10
+      min_learning_rate: 0.00001
+    
+    # Configuración de scoring
+    anomaly_scoring:
+      method: "combined"  # reconstruction, kl_divergence, mahalanobis, combined
+      weights:
+        reconstruction: 0.4
+        kl_divergence: 0.3
+        mahalanobis: 0.3
+    
+  isolation_forest:
+    n_estimators: 100
+    contamination: 0.1
+    random_state: 42
+    n_jobs: -1
+    
+  dbscan:
+    eps: 0.5
+    min_samples: 5
+    metric: "euclidean"
+    n_jobs: -1
+    
+  one_class_svm:
+    kernel: "rbf"
+    gamma: "scale"
+    nu: 0.1
+    
+# Configuración del ensemble
+ensemble:
+  method: 'weighted_average'  # 'voting', 'weighted_average', 'rank_based', 'adaptive'
+  normalize_scores: true
+  voting_threshold_percentile: 90
+  adaptation_method: 'auc'  # Para ensemble adaptativo
+  
+  # Pesos de detectores (se optimizan automáticamente si no se especifican)
+  detector_weights:
+    vae: 0.35
+    isolation_forest: 0.25
+    one_class_svm: 0.25
+    dbscan: 0.15
+  
+  # Configuración avanzada del ensemble
+  advanced:
+    # Métodos avanzados a utilizar
+    use_stacking: true
+    use_blending: false
+    use_confidence: true
+    use_dynamic: false
+    
+    # Configuración de stacking
+    stacking_meta_learner: 'logistic'  # 'logistic', 'rf', 'gb', 'mlp'
+    stacking_cv_folds: 5
+    stacking_calibrate: true
+    
+    # Configuración de blending
+    blending_holdout: 0.2
+    blending_meta_learner: 'logistic'
+    
+    # Configuración de ensemble basado en confianza
+    confidence_method: 'entropy'  # 'entropy', 'variance', 'margin'
+    confidence_adaptation_rate: 0.1
+    
+    # Configuración de ensemble dinámico
+    dynamic_selection_method: 'local_accuracy'
+    dynamic_k_neighbors: 5
+    
+    # Pesos del meta-ensemble (para combinar métodos avanzados)
+    meta_weights:
+      stacking: 0.5
+      blending: 0.2
+      confidence: 0.3
+      dynamic: 0.0
+
+# Configuración de evaluación
+evaluation:
+  metrics:
+    threshold_percentiles: [90, 95, 99]
+    compute_metrics:
+      - "precision"
+      - "recall"
+      - "f1_score"
+      - "roc_auc"
+      - "accuracy"
+      - "confusion_matrix"
+  cross_validation:
+    folds: 5
+    stratified: true
+  
+# Configuración de visualización
+visualization:
+  figure_size: [12, 8]
+  dpi: 300
+  style: "seaborn-v0_8"
+  color_palette: "viridis"
+  save_format: "png"
+  
+  plots:
+    - "confusion_matrix"
+    - "roc_curve"
+    - "precision_recall_curve"
+    - "feature_importance"
+    - "anomaly_scores_distribution"
+    - "tsne_visualization"
+    - "loss_curves"
+
+# Configuración de logging
+logging:
+  level: "INFO"
+  format: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{function}:{line} - {message}"
+  file: "logs/cybersecurity_detection.log"
+  rotation: "10 MB"
+  retention: "1 month"
+
+# Configuración de experimentos
+experiments:
+  tracking: true
+  project_name: "cybersecurity-detection"
+  save_models: true
+  save_results: true
+  
+# Configuración de hardware
+hardware:
+  use_gpu: true
+  gpu_memory_growth: true
+  mixed_precision: false
+  
+# Rutas de salida
+output:
+  models: "models/saved_models/"
+  results: "results/"
+  figures: "results/figures/"
+  metrics: "results/metrics/"
+  logs: "logs/"
